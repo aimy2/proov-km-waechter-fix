@@ -41,6 +41,23 @@ this template.
 - **`fleet_history.csv`** — 120 labelled cars for the analysis step.
 - **`NOTES.md`** — write this yourself: what your AI agent got wrong that you caught.
 
+## Fleet Pulse — the live dashboard
+
+One browser page that shows which cars need a service, built on the real KM-Wächter rules.
+Cars at or over the 80 percent limit are marked **SERVICE DUE**, and a car with no last-service
+reading shows as "no reading" instead of crashing the page. See [`PITCH.md`](PITCH.md) for who
+it is for.
+
+![Fleet Pulse dashboard showing 5 cars, 3 due for service, and a wear bar for each car](docs/fleet-pulse.png)
+
+```
+python pulse.py serve    # then open http://127.0.0.1:8000
+python pulse.py          # the same status as plain text
+```
+
+It needs only Python 3.10 or newer, with nothing else to install.
+
+
 ---
 
 This challenge is part of the ProoV project "The Legacy Fix" — https://goproov.com/explore/experience-legacy-fix

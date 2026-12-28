@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fleet Pulse - KM-Waechter</title>
+<style>
+  :root { --bg:#0f1720; --card:#18232f; --text:#e8eef4; --muted:#8fa3b5; --ok:#2ecc71; --due:#ff5a5f; --unk:#8fa3b5; --line:#2a3947; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, Segoe UI, Arial, sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .cards { display:grid; grid-template-columns: repeat(3, 1fr); gap:12px; margin-bottom:20px; }
+  .card { background:var(--card); border-radius:12px; padding:16px; }
+  .card .num { font-size:34px; font-weight:700; }
+  .card .lbl { color:var(--muted); font-size:13px; }
+  .card.due .num { color: var(--due); }
+  .row { background:var(--card); border-radius:12px; padding:12px 16px; margin-bottom:10px; }
+  .top { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .id { font-weight:600; }
+  .km { color:var(--muted); font-size:13px; margin-left:8px; }
+  .chip { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; }
+  .chip.ok { background:rgba(46,204,113,.15); color:var(--ok); }
+  .chip.due { background:rgba(255,90,95,.18); color:var(--due); }
+  .chip.unknown { background:rgba(143,163,181,.18); color:var(--unk); }
+  .track { position:relative; height:12px; background:var(--line); border-radius:6px; overflow:hidden; }
+  .fill { height:100%; border-radius:6px; }
+  .fill.ok { background:var(--ok); } .fill.due { background:var(--due); }
+  .fill.unknown { width:100%; background:repeating-linear-gradient(45deg,#33424f,#33424f 6px,#2a3947 6px,#2a3947 12px); }
+  .mark { position:absolute; top:0; bottom:0; width:2px; background:#fff; opacity:.7; }
+  .pct { font-size:13px; color:var(--muted); margin-top:6px; }
+  details { background:var(--card); border-radius:12px; padding:12px 16px; margin-top:20px; }
+  summary { cursor:pointer; font-weight:600; }
+  textarea { width:100%; height:130px; margin-top:10px; background:#0b1118; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; font-family:Consolas, monospace; font-size:13px; }
+  button { background:#3b82f6; color:#fff; border:0; border-radius:8px; padding:8px 14px; font-weight:600; cursor:pointer; margin:8px 8px 0 0; }
+  button.alt { background:#2a3947; }
+  .drop { margin-top:10px; border:2px dashed var(--line); border-radius:8px; padding:14px; text-align:center; color:var(--muted); }
+  .drop.over { border-color:#3b82f6; color:var(--text); }
+  #error { color:var(--due); margin-top:10px; min-height:1em; }
+  footer { color:var(--muted); font-size:12px; margin-top:28px; }
+  @media (max-width:560px) { .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fleet Pulse</h1>
+  <p class="sub">Live service status for every car. Powered by the real KM-Waechter rules.</p>
+
+  <div class="cards">
+    <div class="card"><div class="num" id="count">-</div><div class="lbl">cars in fleet</div></div>
+    <div class="card due"><div class="num" id="due">-</div><div class="lbl">due for service</div></div>
+    <div class="card"><div class="num" id="avg">-</div><div class="lbl">average wear (cars with a reading)</div></div>
+  </div>
+
+  <div id="cars"></div>
+
+  <details>
+    <summary>Try your own fleet</summary>
+    <div class="drop" id="drop">Drop a fleet .json file here, or paste JSON below</div>
+    <textarea id="json" spellcheck="false">[
+  {"id": "DEMO-1", "odometer": 11800, "last_service_km": 0},
+  {"id": "DEMO-2", "odometer": 52000}
+]</textarea>
+    <button id="go">Show this fleet</button>
+    <button class="alt" id="sample">Back to the sample fleet</button>
+    <div id="error"></div>
+  </details>
+
+  <footer>Vossberg Mobility and KM-Waechter are fictional, invented for teaching. The bar's white line marks the service warning limit.</footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+function show(data) {
+  $("count").textContent = data.summary.count;
+  $("due").textContent = data.summary.due;
+  $("avg").textContent = data.summary.average_wear.toFixed(1) + "%";
+  const box = $("cars");
+  box.replaceChildren();
+  for (const car of data.cars) {
+    const row = document.createElement("div");
+    row.className = "row";
+
+    const top = document.createElement("div");
+    top.className = "top";
+    const left = document.createElement("div");
+    const id = document.createElement("span");
+    id.className = "id"; id.textContent = car.id;
+    const km = document.createElement("span");
+    km.className = "km"; km.textContent = car.odometer.toLocaleString() + " km";
+    left.append(id, km);
+    const chip = document.createElement("span");
+    chip.className = "chip " + car.status;
+    chip.textContent = { due: "SERVICE DUE", ok: "OK", unknown: "NO READING" }[car.status];
+    top.append(left, chip);
+
+    const track = document.createElement("div");
+    track.className = "track";
+    const fill = document.createElement("div");
+    fill.className = "fill " + car.status;
+    if (car.wear !== null) fill.style.width = Math.min(car.wear, 100) + "%";
+    const mark = document.createElement("div");
+    mark.className = "mark";
+    mark.style.left = data.warn_at_percent + "%";
+    track.append(fill, mark);
+
+    const pct = document.createElement("div");
+    pct.className = "pct";
+    pct.textContent = car.wear === null
+      ? "Last-service reading missing: wear unknown, not flagged"
+      : car.wear.toFixed(1) + "% of the service interval used";
+
+    row.append(top, track, pct);
+    box.append(row);
+  }
+}
+
+async function load(fleet) {
+  $("error").textContent = "";
+  const res = fleet === undefined
+    ? await fetch("/api/fleet")
+    : await fetch("/api/fleet", { method: "POST", body: JSON.stringify(fleet) });
+  const data = await res.json();
+  if (!res.ok) { $("error").textContent = data.error; return; }
+  show(data);
+}
+
+function tryText(text) {
+  try { load(JSON.parse(text)); }
+  catch (e) { $("error").textContent = "That is not valid JSON."; }
+}
+
+$("go").onclick = () => tryText($("json").value);
+$("sample").onclick = () => load();
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = async (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+  const text = await e.dataTransfer.files[0].text();
+  $("json").value = text;
+  tryText(text);
+};
+
+load();
+</script>
+</body>
+</html>

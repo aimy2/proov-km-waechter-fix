@@ -9,7 +9,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from fleet_report import car_wear, fleet_summary
-from km_wachter import needs_service
+from km_wachter import WARN_AT_PERCENT, needs_service
 
 
 def car_status(car: dict) -> dict:
@@ -30,7 +30,7 @@ def fleet_status(fleet: list[dict]) -> dict:
         (car_status(car) for car in fleet),
         key=lambda c: (c["wear"] is None, -(c["wear"] or 0)),
     )
-    return {"summary": fleet_summary(fleet), "cars": cars}
+    return {"summary": fleet_summary(fleet), "cars": cars, "warn_at_percent": WARN_AT_PERCENT}
 
 
 def load_fleet(path: str) -> list[dict]:

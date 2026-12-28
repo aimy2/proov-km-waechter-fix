@@ -41,3 +41,11 @@
   in its top 30 (chance would give about 6). One honest limit: I scored the same 120 cars I learned
   the weights from, so the real accuracy on new cars would likely be lower.
 - The history file has bad rows too: 4 cars show more km since service than their odometer, which is impossible.
+
+## Added notes
+
+Bob fixed the errors like the right division and getting the 
+decimal part and also the miles coversion with 6 instead of 1 
+.and i ran all the tests they passed 6 of them with 11/11 of verify.py.
+with that i decided to build live dashboard webpage with bob and it did perfectly and added the screenshot in the readme too.
+

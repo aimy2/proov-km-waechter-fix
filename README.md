@@ -48,7 +48,7 @@ Cars at or over the 80 percent limit are marked **SERVICE DUE**, and a car with 
 reading shows as "no reading" instead of crashing the page. See [`PITCH.md`](PITCH.md) for who
 it is for.
 
-![Fleet Pulse dashboard showing 5 cars, 3 due for service, and a wear bar for each car](docs/fleet-pulse.png)
+![Fleet Pulse dashboard showing 5 cars, 3 due for service, and a wear bar for each car]<img width="1256" height="872" alt="Screenshot 2026-12-28 114700" src="https://github.com/user-attachments/assets/c4437c5f-ad7b-42bf-b583-1ca5b13bc8b3" />)
 
 ```
 python pulse.py serve    # then open http://127.0.0.1:8000
